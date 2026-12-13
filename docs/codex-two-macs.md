@@ -1,10 +1,53 @@
 # One coding task across two Macs
 
-Forge runs independent scopes of one overall goal on two native Mac workers,
-then releases a combine-and-test assignment after both succeed. Each Mac runs
-its own Codex CLI under its own macOS user and ChatGPT login. No account tokens,
-auth files, account identities, or subscription balances enter the Forge protocol.
-Existing shell-command tasks continue to work.
+This integration coordinates one overall coding goal across native Mac workers.
+The person providing the task (or a master agent acting for them) first defines
+independent scopes. Forge runs those assignments and releases an integration
+assignment after they succeed. Each Mac runs Codex CLI under its own macOS user
+and ChatGPT login. No account tokens, auth files, account identities, or
+subscription balances enter the Forge protocol. Existing shell-command tasks
+continue to work.
+
+## End-to-end workflow
+
+```mermaid
+flowchart TD
+    U["User sets the overall goal"] --> M["Master agent or user defines independent scopes"]
+    M --> H["scripts/codex_workflow.py builds a DAG from explicit --part scopes"]
+    H --> P["Forge controller persists parent workflow and assignment tasks"]
+    P --> S["Scheduler reserves a ready worker for each assignment"]
+    S --> A["Mac A worker<br/>local ChatGPT-authenticated Codex CLI"]
+    S --> B["Mac B worker<br/>local ChatGPT-authenticated Codex CLI"]
+    A --> WA["Isolated clone, scoped edits, tests,<br/>commit + Git bundle"]
+    B --> WB["Isolated clone, scoped edits, tests,<br/>commit + Git bundle"]
+    WA --> G["Shared artifact store<br/>checksummed bundle + receipt"]
+    WB --> G
+    G --> J{"All prerequisite assignments succeeded?"}
+    J -->|yes| I["Dependent combine runner fetches commits,<br/>resolves integration, tests the whole goal"]
+    J -->|no| R["Workflow is blocked or failed<br/>review required"]
+    I --> O["Combined commit and artifact"]
+    O --> V["User reviews result and release checks"]
+    V --> U
+    S -. "2-second dashboard refresh" .-> UI["Forge /agents view<br/>observed activity, device, status, result"]
+    A -. "Heartbeat metadata only" .-> P
+    B -. "Heartbeat metadata only" .-> P
+```
+
+**Implemented today.** The user or master agent supplies two or more independent
+scopes using repeated `--part` arguments. The helper creates parallel DAG nodes
+and a dependent `combine` node. Forge schedules those tasks to Codex-ready workers,
+tracks observed activity by task and attempt, collects scoped commits and bundles,
+and releases the integration runner only after prerequisites succeed. The user
+reviews the combined result.
+
+**Not implemented today.** Forge does not have a master-agent service that reads
+an arbitrary goal, chooses file scopes, and delegates them automatically. That
+planning remains a user or external master-agent step. The helper transports the
+explicit scopes and constructs the workflow. It does not split prompts on its own.
+
+Each UI runner card is one Forge assignment process. Codex may use internal tools,
+but Forge's telemetry does not report nested Codex subagents. The UI does not
+invent subagent cards or progress percentages.
 
 ## Prepare each Mac
 
