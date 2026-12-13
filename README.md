@@ -90,6 +90,8 @@ forge_app/
 
 ## Documentation
 
+- [Two-Mac Codex coding workflow](docs/codex-two-macs.md) — parallel parts of one goal, local ChatGPT logins, live runner activity, and combined Git artifacts
+
 - [Public demo deployment](docs/deployment.md) — Docker setup, HTTPS, template outcomes, and operating limits
 - [Architecture](docs/architecture.md) — components, execution flow, state machine, recovery design, and data model
 - [API reference](docs/api.md) — REST resources, payloads, lifecycle values, and gRPC contract

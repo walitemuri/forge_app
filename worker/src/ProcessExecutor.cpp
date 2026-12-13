@@ -629,6 +629,12 @@ ProcessResult executeProcess(
     }
 
 
+    // The runner may exit on TERM while tool descendants ignore TERM and have
+    // redirected their output to files. Closed pipes must not let them survive.
+    if (cancelled && !forceKillSent) {
+        signalProcessGroup(pid, SIGKILL);
+    }
+
     /*
      * If waitpid(WNOHANG) never reaped the child,
      * reap it now.

@@ -10,6 +10,8 @@ public record WorkflowSummaryResponse(
         String name,
         Instant createdAt,
         WorkflowStatus status,
-        int taskCount
+        int taskCount,
+        boolean codex,
+        boolean active
 ) {
 }

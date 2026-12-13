@@ -68,7 +68,9 @@ public class WorkerController {
                 worker.getTaskCapacity(),
                 worker.isOnline(),
                 worker.hasCommandStream(),
-                worker.getLastHeartbeat()
+                worker.getLastHeartbeat(),
+                worker.getCodexSlots(),
+                worker.getCodexActivity()
         );
     }
 }

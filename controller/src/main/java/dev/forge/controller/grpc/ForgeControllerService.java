@@ -833,7 +833,9 @@ public class ForgeControllerService
         worker.updateHeartbeat(
                 request.getCpuUsagePercent(),
                 request.getMemoryUsedBytes(),
-                request.getRunningTasks()
+                request.getRunningTasks(),
+                request.getCodexSlots(),
+                request.getCodexActivityList()
         );
 
 

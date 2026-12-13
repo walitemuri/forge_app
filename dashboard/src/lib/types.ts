@@ -13,6 +13,13 @@ export interface ForgeWorker {
   online: boolean;
   commandStreamConnected: boolean;
   lastHeartbeat: number;
+  codexSlots?: number;
+  codexActivity?: {
+    taskId: string;
+    attemptId: string;
+    phase: string;
+    updatedAtUnixMs: number;
+  }[];
 }
 
 export interface ForgeWorkflow {
@@ -21,6 +28,8 @@ export interface ForgeWorkflow {
   createdAt: string;
   status: string;
   taskCount: number;
+  codex?: boolean;
+  active?: boolean;
 }
 
 export interface ForgeWorkflowTask {
@@ -28,6 +37,14 @@ export interface ForgeWorkflowTask {
   taskId: string;
   status: string;
   dependsOn: string[];
+  kind?: "COMMAND" | "CODEX" | "COMBINE";
+  assignment?: string | null;
+  workerId?: string | null;
+  attemptId?: string | null;
+  commit?: string | null;
+  artifact?: string | null;
+  summary?: string | null;
+  tests?: string[];
 }
 
 export interface ForgeWorkflowDetail {

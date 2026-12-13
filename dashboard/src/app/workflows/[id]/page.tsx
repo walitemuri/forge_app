@@ -5,9 +5,11 @@ import {
 } from "lucide-react";
 
 import { AutoRefresh } from "@/components/auto-refresh";
+import { AssignmentRunners } from "@/components/assignment-runners";
 import { WorkflowGraph } from "@/components/workflow-graph";
 import { VideoArtifact } from "@/components/video-artifact";
 import { forgeFetch } from "@/lib/forge";
+import { getWorkers, isAssignment } from "@/lib/codex";
 import type {
   ForgeExecutionEvent,
   ForgeWorkflowDetail,
@@ -79,6 +81,10 @@ function shortId(
   return value.slice(0, 8);
 }
 
+async function workerSnapshot() {
+  return { workers: await getWorkers(), now: Date.now() };
+}
+
 export default async function WorkflowPage({
   params,
 }: {
@@ -101,6 +107,7 @@ export default async function WorkflowPage({
     ),
   ]);
 
+  const runners = workflow.tasks.some(isAssignment) ? await workerSnapshot() : null;
   const isActive = [
     "CREATED",
     "BLOCKED",
@@ -165,6 +172,16 @@ export default async function WorkflowPage({
             status={workflow.status}
           />
         </header>
+
+        {runners && (
+          <section className="mb-8">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="font-medium">Assignment runners</h2>
+              <Link href="/agents" className="text-xs text-cyan-300">All Codex agents</Link>
+            </div>
+            <AssignmentRunners tasks={workflow.tasks} {...runners} />
+          </section>
+        )}
 
         <section className="execution-graph-shell mb-8 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950">
           <div className="border-b border-zinc-800 px-5 py-4">

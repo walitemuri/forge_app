@@ -1,6 +1,8 @@
 #include "TaskExecutorPool.h"
 
 #include <exception>
+#include <cstdlib>
+#include <stdexcept>
 #include <memory>
 #include <string>
 #include <utility>
@@ -333,9 +335,19 @@ void TaskExecutorPool::workerLoop() {
             }
 
 
+            std::string command = task.command();
+            if (command == "forge-codex") {
+                const char* runner = std::getenv("FORGE_CODEX_RUNNER");
+                if (!runner || task.arguments_size() != 1) {
+                    throw std::runtime_error("Codex runner disabled or invalid assignment");
+                }
+                command = "python3";
+                arguments = {runner, "run", task.task_id(), task.attempt_id(),
+                    std::to_string(task.timeout_seconds()), task.arguments(0)};
+            }
             ProcessResult result =
                 executeProcess(
-                    task.command(),
+                    command,
                     arguments,
                     task.timeout_seconds(),
                     cancellationFlag

@@ -261,14 +261,7 @@ public class WorkflowService {
 
 
             taskResponses.add(
-                    new WorkflowTaskResponse(
-                            task.key(),
-                            forgeTask.getId(),
-                            forgeTask
-                                    .getStatus()
-                                    .name(),
-                            task.dependsOn()
-                    )
+                    WorkflowTaskResponse.from(forgeTask, task.dependsOn(), null)
             );
         }
 
@@ -340,15 +333,9 @@ public class WorkflowService {
                             .toList();
 
 
-            responses.add(
-                    new WorkflowTaskResponse(
-                            task.getWorkflowTaskKey(),
-                            task.getId(),
-                            task.getStatus()
-                                    .name(),
-                            dependencyKeys
-                    )
-            );
+            TaskAttempt latest = task.getWorkerId() != null && WorkflowTaskResponse.isCodex(task)
+                    ? taskAttemptRegistry.getLatestForTask(task.getId()) : null;
+            responses.add(WorkflowTaskResponse.from(task, dependencyKeys, latest));
         }
 
 
@@ -515,7 +502,9 @@ public class WorkflowService {
                             determineWorkflowStatus(
                                     tasks
                             ),
-                            tasks.size()
+                            tasks.size(),
+                            tasks.stream().anyMatch(WorkflowTaskResponse::isCodex),
+                            tasks.stream().anyMatch(this::isActive)
                     )
             );
         }
@@ -710,6 +699,15 @@ public class WorkflowService {
         );
     }
     
+    // A terminal workflow status can mask a sibling that is still running.
+    private boolean isActive(ForgeTask task) {
+        return switch (task.getStatus()) {
+            case CREATED, BLOCKED, PENDING, DISPATCHED, RUNNING -> true;
+            case FAILED, LOST -> hasAutomaticRetryRemaining(task);
+            default -> false;
+        };
+    }
+
     private WorkflowStatus determineWorkflowStatus(
             List<ForgeTask> tasks) {
 

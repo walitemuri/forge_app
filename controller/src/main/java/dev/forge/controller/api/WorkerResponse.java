@@ -1,5 +1,8 @@
 package dev.forge.controller.api;
 
+import dev.forge.controller.grpc.WorkerState.CodexActivity;
+
+import java.util.List;
 
 public record WorkerResponse(
         String id,
@@ -15,6 +18,8 @@ public record WorkerResponse(
         int capacity,
         boolean online,
         boolean commandStreamConnected,
-        long lastHeartbeat
+        long lastHeartbeat,
+        int codexSlots,
+        List<CodexActivity> codexActivity
 ) {
 }

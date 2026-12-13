@@ -57,6 +57,36 @@ class TaskServiceTest {
 
 
     @Test
+    void firstCodexDispatchRequiresReadyWorkerAndHasNoOwner() {
+        var task = new ForgeTask("unit", "forge-codex", List.of("{}"), 1, 60, List.of());
+        task.markPending();
+        when(taskRegistry.get("unit")).thenReturn(task);
+
+        assertFalse(taskService.tryDispatchPendingTask("unit"));
+        verify(taskScheduler).selectAndReserveWorker(true, null);
+        assertEquals(TaskStatus.PENDING, task.getStatus());
+    }
+
+    @Test
+    void workflowRetryPreservesCodexOwnerEvenAfterAttemptWithoutWorker() {
+        var task = new ForgeTask("unit", "forge-codex", List.of("{}"), 2, 60, List.of(),
+                "parent", "part-1");
+        var owned = new TaskAttempt("first", "unit", 1);
+        owned.markDispatched("mac-a", "earlier-session");
+        owned.markLost();
+        var interrupted = new TaskAttempt("second", "unit", 2);
+        interrupted.markLost();
+        task.resetForWorkflowRetry();
+        when(taskRegistry.get("unit")).thenReturn(task);
+        when(taskAttemptRegistry.getLatestForTask("unit")).thenReturn(interrupted);
+        when(taskAttemptRegistry.getForTask("unit")).thenReturn(List.of(owned, interrupted));
+
+        assertFalse(taskService.tryDispatchPendingTask("unit"));
+        verify(taskScheduler).selectAndReserveWorker(true, "mac-a");
+        assertEquals(TaskStatus.PENDING, task.getStatus());
+    }
+
+    @Test
     void pendingTaskIsOfferedToScheduler() {
 
         ForgeTask task =

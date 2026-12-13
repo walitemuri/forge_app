@@ -1,10 +1,13 @@
 package dev.forge.controller.grpc;
 
 import dev.forge.proto.ControllerMessage;
+import dev.forge.proto.WorkerActivity;
 
 import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
 
+import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 
@@ -22,6 +25,33 @@ public class WorkerState {
     private volatile long memoryUsed;
     private volatile int runningTasks;
     private volatile boolean online;
+    private volatile int codexSlots;
+    private volatile List<CodexActivity> codexActivity = List.of();
+
+    private static final Set<String> CODEX_PHASES = Set.of(
+            "preparing", "codex_running", "finalizing", "completed",
+            "observed:command_execution", "observed:file_change", "observed:agent_message",
+            "observed:mcp_tool_call", "observed:web_search", "observed:turn.started",
+            "observed:turn.completed", "observed:turn.failed", "observed:error");
+
+    public record CodexActivity(String taskId, String attemptId, String phase, long updatedAtUnixMs) {}
+
+    public int getCodexSlots() {
+        return codexSlots;
+    }
+
+    public List<CodexActivity> getCodexActivity() {
+        return codexActivity;
+    }
+
+    public void setCodexSlots(int slots) {
+        codexSlots = Math.max(0, Math.min(slots, 4));
+    }
+
+    public boolean hasCodexCapacity() {
+        // Conservative: general tasks also consume these slots.
+        return getEffectiveLoad() < codexSlots;
+    }
 
     /*
      * Tasks dispatched by the controller that have not
@@ -358,11 +388,25 @@ public class WorkerState {
     public void updateHeartbeat(
             double cpuUsage,
             long memoryUsed,
-            int runningTasks) {
+            int runningTasks,
+            int slots,
+            List<WorkerActivity> activity) {
 
         this.cpuUsage = cpuUsage;
         this.memoryUsed = memoryUsed;
         this.runningTasks = runningTasks;
+        setCodexSlots(slots);
+        // Replace the recent history on each heartbeat. It may include completed
+        // assignments, so only the durable task and attempt determine live status.
+        this.codexActivity = activity.stream()
+                .limit(32)
+                .filter(event -> event.getUpdatedAtUnixMs() > 0
+                        && event.getTaskId().matches("[A-Za-z0-9_-]{1,120}")
+                        && event.getAttemptId().matches("[A-Za-z0-9_-]{1,120}")
+                        && CODEX_PHASES.contains(event.getPhase()))
+                .map(event -> new CodexActivity(event.getTaskId(), event.getAttemptId(),
+                        event.getPhase(), event.getUpdatedAtUnixMs()))
+                .toList();
 
         this.lastHeartbeat =
                 System.currentTimeMillis();

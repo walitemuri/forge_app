@@ -417,9 +417,15 @@ public class TaskService {
          * If no worker exists, we don't create a useless
          * CREATED attempt.
          */
+        boolean codex = "forge-codex".equals(task.getCommand());
+        // Local journals belong to the original device, even across workflow retries.
+        String owner = codex ? taskAttemptRegistry.getForTask(task.getId()).stream()
+                .map(TaskAttempt::getWorkerId)
+                .filter(java.util.Objects::nonNull)
+                .findFirst().orElse(null) : null;
         WorkerState worker =
-                taskScheduler
-                        .selectAndReserveWorker()
+                (codex ? taskScheduler.selectAndReserveWorker(true, owner)
+                        : taskScheduler.selectAndReserveWorker())
                         .orElseThrow(
                                 () ->
                                         new IllegalStateException(

@@ -105,6 +105,17 @@ message HeartbeatRequest {
   uint64 memory_used_bytes = 3;
   uint32 running_tasks = 4;
   string session_id = 5;
+  // Zero means unavailable/unauthenticated. No account data or credentials.
+  uint32 codex_slots = 6;
+  repeated WorkerActivity codex_activity = 7;
+}
+
+// Observed runner phases; never command text, auth data, or inferred nested agents.
+message WorkerActivity {
+  string task_id = 1;
+  string attempt_id = 2;
+  string phase = 3;
+  int64 updated_at_unix_ms = 4;
 }
 
 message HeartbeatResponse {

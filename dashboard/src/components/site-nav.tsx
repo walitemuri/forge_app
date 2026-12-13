@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Boxes, LayoutDashboard, LayoutTemplate, Server } from "lucide-react";
+import { Bot, Boxes, LayoutDashboard, LayoutTemplate, Server } from "lucide-react";
 
 const links = [
   { href: "/", label: "Overview", icon: LayoutDashboard },
+  { href: "/agents", label: "Agents", icon: Bot },
   { href: "/workers", label: "Workers", icon: Server },
   { href: "/templates", label: "Templates", icon: LayoutTemplate },
 ];

@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node tests/templates.test.mjs"
+    "test": "node tests/templates.test.mjs && node tests/agents.test.mjs"
   },
   "dependencies": {
     "@xyflow/react": "^12.11.6",

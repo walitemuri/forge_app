@@ -1263,6 +1263,32 @@ int main(
         );
 
 
+        // Probe the local login; only availability and configured slots leave this device.
+        if (const char* runner = std::getenv("FORGE_CODEX_RUNNER")) {
+            auto probe = executeProcess("python3", {runner, "probe"}, 5, nullptr);
+            if (probe.exitCode == 0) {
+                try {
+                    heartbeat.set_codex_slots(std::min(4, std::max(0,
+                        std::stoi(probe.stdoutOutput))));
+                    std::istringstream lines(probe.stdoutOutput);
+                    std::string line;
+                    std::getline(lines, line); // Slots occupy the first line.
+                    while (std::getline(lines, line)) {
+                        std::istringstream fields(line);
+                        std::string taskId, attemptId, phase;
+                        long long updatedAt;
+                        if (fields >> taskId >> attemptId >> phase >> updatedAt) {
+                            auto* activity = heartbeat.add_codex_activity();
+                            activity->set_task_id(taskId);
+                            activity->set_attempt_id(attemptId);
+                            activity->set_phase(phase);
+                            activity->set_updated_at_unix_ms(updatedAt);
+                        }
+                    }
+                } catch (...) { /* Fail closed. */ }
+            }
+        }
+
         forge::v1::HeartbeatResponse
             heartbeatResponse;
 

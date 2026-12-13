@@ -309,6 +309,9 @@ export default async function WorkersPage() {
                           worker.lastHeartbeat,
                         )}
                       />
+                      {worker.codexSlots !== undefined && (
+                        <Detail label="Codex slots" value={String(worker.codexSlots)} />
+                      )}
                     </div>
                   </article>
                 );

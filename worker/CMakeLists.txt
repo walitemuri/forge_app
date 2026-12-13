@@ -104,6 +104,15 @@ target_link_libraries(
 
 if(BUILD_TESTING)
 
+    find_package(Threads REQUIRED)
+    add_executable(process-executor-cancellation-test
+        tests/ProcessExecutorCancellationTest.cpp
+        src/ProcessExecutor.cpp
+    )
+    target_include_directories(process-executor-cancellation-test PRIVATE src)
+    target_link_libraries(process-executor-cancellation-test PRIVATE Threads::Threads)
+    add_test(NAME process-executor-cancellation-test COMMAND process-executor-cancellation-test)
+
     add_executable(
         process-executor-test
 

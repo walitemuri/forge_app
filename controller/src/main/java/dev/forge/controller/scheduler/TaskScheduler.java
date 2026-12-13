@@ -20,6 +20,11 @@ public class TaskScheduler {
      * all select the same worker before any of them reserves it.
      */
     public synchronized Optional<WorkerState> selectAndReserveWorker() {
+        return selectAndReserveWorker(false, null);
+    }
+
+    public synchronized Optional<WorkerState> selectAndReserveWorker(
+            boolean codex, String ownerWorkerId) {
 
         Optional<WorkerState> selectedWorker =
                 WorkerRegistry
@@ -37,6 +42,9 @@ public class TaskScheduler {
                         .filter(
                                 WorkerState::hasTaskCapacity
                         )
+                        .filter(worker -> !codex || worker.hasCodexCapacity())
+                        .filter(worker -> ownerWorkerId == null
+                                || ownerWorkerId.equals(worker.getWorkerId()))
 
                         .min(
                                 Comparator
